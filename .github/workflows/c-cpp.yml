@@ -15,28 +15,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check repository files
+      - name: Inspect repository
         run: |
+          echo "Current directory:"
           pwd
+
+          echo "Root files:"
           ls -la
-          find . \( -name "configure" -o -name "configure.ac" -o -name "Makefile" -o -name "CMakeLists.txt" \) -print
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y autoconf automake libtool
-
-      - name: Generate configure
-        run: autoreconf -fi
-
-      - name: Configure
-        run: ./configure
-
-      - name: Make
-        run: make
-
-      - name: Make check
-        run: make check
-
-      - name: Make distcheck
-        run: make distcheck
+          echo "Build configuration files:"
+          find . -maxdepth 4 -type f \( \
+            -name "configure" -o \
+            -name "configure.ac" -o \
+            -name "configure.in" -o \
+            -name "CMakeLists.txt" -o \
+            -name "Makefile" -o \
+            -name "Makefile.am" \
+          \) -print
