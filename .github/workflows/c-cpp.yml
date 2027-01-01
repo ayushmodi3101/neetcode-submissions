@@ -20,12 +20,19 @@ jobs:
           sudo apt-get install -y g++
 
       - name: Check compiler version
-        run: g++ --version
-
+        run: g++ --version      
+     
       - name: Compile C++ submissions
         run: |
           find "Data Structures & Algorithms" -type f -name "*.cpp" -print0 |
           while IFS= read -r -d '' file; do
             echo "Checking: $file"
-            g++ -std=c++17 -fsyntax-only "$file"
+
+            {
+              echo "#include <bits/stdc++.h>"
+              echo "using namespace std;"
+              cat "$file"
+            } > /tmp/submission.cpp
+
+            g++ -std=c++17 -fsyntax-only /tmp/submission.cpp
           done
