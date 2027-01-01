@@ -1,5 +1,4 @@
-
-name: C/C++ CI
+name: C++ CI
 
 on:
   push:
@@ -15,20 +14,18 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inspect repository
+      - name: Install C++ compiler
         run: |
-          echo "Current directory:"
-          pwd
+          sudo apt-get update
+          sudo apt-get install -y g++
 
-          echo "Root files:"
-          ls -la
+      - name: Check compiler version
+        run: g++ --version
 
-          echo "Build configuration files:"
-          find . -maxdepth 4 -type f \( \
-            -name "configure" -o \
-            -name "configure.ac" -o \
-            -name "configure.in" -o \
-            -name "CMakeLists.txt" -o \
-            -name "Makefile" -o \
-            -name "Makefile.am" \
-          \) -print
+      - name: Compile C++ submissions
+        run: |
+          find "Data Structures & Algorithms" -type f -name "*.cpp" -print0 |
+          while IFS= read -r -d '' file; do
+            echo "Checking: $file"
+            g++ -std=c++17 -fsyntax-only "$file"
+          done
