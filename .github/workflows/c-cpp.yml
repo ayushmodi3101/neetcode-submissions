@@ -1,3 +1,4 @@
+
 name: C++ CI
 
 on:
@@ -6,8 +7,12 @@ on:
   pull_request:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: C++ Compilation
     runs-on: ubuntu-latest
 
     steps:
@@ -20,11 +25,15 @@ jobs:
           sudo apt-get install -y g++
 
       - name: Check compiler version
-        run: g++ --version      
-     
+        run: g++ --version
+
       - name: Compile C++ submissions
+        shell: bash
         run: |
-          find "Data Structures & Algorithms" -type f -name "*.cpp" -print0 |
+          set -o pipefail
+
+          find "Data Structures & Algorithms" \
+            -type f -name "*.cpp" -print0 |
           while IFS= read -r -d '' file; do
             echo "Checking: $file"
 
@@ -36,3 +45,40 @@ jobs:
 
             g++ -std=c++17 -fsyntax-only /tmp/submission.cpp
           done
+
+  complexity-analysis:
+    name: AI Complexity Analysis
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install OpenAI SDK
+        run: npm install --no-save openai
+
+      - name: Analyze Time and Space Complexity
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: gpt-4o-mini
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "AI analysis skipped: OPENAI_API_KEY is not configured."
+            echo "AI complexity analysis skipped because the API key is missing." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          node analyze_complexity.js
+
+      - name: Upload Complexity Report
+        if: always() && hashFiles('complexity-report.md') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpp-complexity-report
+          path: complexity-report.md
+          retention-days: 30
